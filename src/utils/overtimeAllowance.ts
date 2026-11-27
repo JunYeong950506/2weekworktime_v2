@@ -140,7 +140,7 @@ export function buildOvertimeAllowanceEstimates(
     if (seenPeriods.has(period.startDate) || dayjs(period.startDate).isAfter(now, 'day')) continue;
     seenPeriods.add(period.startDate);
     const end = dayjs(period.startDate).add(DAYS_PER_PERIOD - 1, 'day');
-    const month = end.format('YYYY-MM');
+    const month = dayjs(period.startDate).format('YYYY-MM');
     const balance = period.records.reduce(
       (total, record) => total + (record.earlyLeaveBalanceMinutes ?? 0),
       0,

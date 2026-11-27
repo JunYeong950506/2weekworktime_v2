@@ -117,4 +117,18 @@ assert.equal(augustAdjusted.provisionalShortage, true);
 assert.equal(augustAdjusted.overtimeMinutes, 0);
 assert.equal(augustAdjusted.estimatedPay, 0);
 
+const crossMonthPeriods = [
+  ['2026-10-26', -31],
+  ['2026-11-09', -17],
+  ['2026-11-23', -35],
+].map(([startDate, balance]) => ({
+  startDate,
+  createdAt: startDate,
+  records: [{ ...record(startDate, 120), earlyLeaveBalanceMinutes: balance }],
+}));
+const [october, november] = buildOvertimeAllowanceEstimates(crossMonthPeriods, 13888, dayjs('2026-11-27'));
+assert.equal(october.shortageMinutes, 31);
+assert.equal(november.shortageMinutes, 52);
+assert.equal(november.provisionalShortage, true);
+
 console.log('PASS overtime allowance estimates');
