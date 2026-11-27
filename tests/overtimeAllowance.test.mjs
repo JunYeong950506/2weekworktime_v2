@@ -20,7 +20,9 @@ async function importOvertimeAllowance() {
   };
   const compiled = ts.transpileModule(source, {
     compilerOptions,
-  }).outputText.replace("from './withholdingTax';", "from './withholdingTax.mjs';");
+  }).outputText
+    .replace("from './withholdingTax';", "from './withholdingTax.mjs';")
+    .replace("from '../constants';", "from './constants.mjs';");
   const compiledWithholding = ts.transpileModule(withholdingSource, {
     compilerOptions: {
       ...compilerOptions,
@@ -30,6 +32,8 @@ async function importOvertimeAllowance() {
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, compiled);
   await writeFile(withholdingOutPath, compiledWithholding);
+  const constants = await readFile(resolve(rootDir, 'src/constants.ts'), 'utf8');
+  await writeFile(resolve(rootDir, 'tests/.tmp/constants.mjs'), ts.transpileModule(constants, { compilerOptions }).outputText);
   const version = Date.now();
   const [overtimeAllowance, withholdingTax] = await Promise.all([
     import(`${pathToFileURL(outPath).href}?v=${version}`),
@@ -101,5 +105,16 @@ assert.equal(currentEstimate.estimatedAfterTaxPay > 0, true);
 assert.equal(nextEstimate.payMonth, '2026-09');
 assert.equal(nextEstimate.workMonth, '2026-08');
 assert.equal(nextEstimate.overtimeMinutes, 560);
+
+periods[0].records[0].earlyLeaveBalanceMinutes = -20;
+periods[1].records[0].earlyLeaveBalanceMinutes = -600;
+const [julyAdjusted, augustAdjusted] = buildOvertimeAllowanceEstimates(periods, 13888, dayjs('2026-08-10'));
+assert.equal(julyAdjusted.claimedMinutes, 578);
+assert.equal(julyAdjusted.overtimeMinutes, 558);
+assert.equal(julyAdjusted.provisionalShortage, false);
+assert.equal(augustAdjusted.shortageMinutes, 600);
+assert.equal(augustAdjusted.provisionalShortage, true);
+assert.equal(augustAdjusted.overtimeMinutes, 0);
+assert.equal(augustAdjusted.estimatedPay, 0);
 
 console.log('PASS overtime allowance estimates');

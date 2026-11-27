@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
 import { Period } from '../types';
+import { DAYS_PER_PERIOD } from '../constants';
 import { estimateSinglePersonWithholding } from './withholdingTax';
 
 export const ORDINARY_HOURLY_WAGE_STORAGE_KEY =
@@ -12,6 +13,9 @@ export interface OvertimeAllowanceEstimate {
   payMonth: string;
   workMonth: string;
   overtimeMinutes: number;
+  claimedMinutes: number;
+  shortageMinutes: number;
+  provisionalShortage: boolean;
   estimatedPay: number;
   estimatedAfterTaxPay: number;
   estimatedWithholdingIncrease: number;
@@ -128,11 +132,35 @@ export function buildOvertimeAllowanceEstimates(
 ): [OvertimeAllowanceEstimate, OvertimeAllowanceEstimate] {
   const currentPayMonth = now.startOf('month');
   const nextPayMonth = currentPayMonth.add(1, 'month');
+  const shortages = new Map<string, { minutes: number; provisional: boolean }>();
+  const seenPeriods = new Set<string>();
+  const latestFirst = [...periods].sort((a, b) => dayjs(b.createdAt).diff(dayjs(a.createdAt)));
+
+  for (const period of latestFirst) {
+    if (seenPeriods.has(period.startDate) || dayjs(period.startDate).isAfter(now, 'day')) continue;
+    seenPeriods.add(period.startDate);
+    const end = dayjs(period.startDate).add(DAYS_PER_PERIOD - 1, 'day');
+    const month = end.format('YYYY-MM');
+    const balance = period.records.reduce(
+      (total, record) => total + (record.earlyLeaveBalanceMinutes ?? 0),
+      0,
+    );
+    const minutes = Math.max(0, -balance);
+    if (minutes === 0) continue;
+    const previous = shortages.get(month);
+    shortages.set(month, {
+      minutes: (previous?.minutes ?? 0) + minutes,
+      provisional: Boolean(previous?.provisional) || !end.isBefore(now, 'day'),
+    });
+  }
 
   const estimates = [currentPayMonth, nextPayMonth].map((payMonth) => {
     const workMonth = payMonth.subtract(1, 'month');
     const workMonthKey = workMonth.format('YYYY-MM');
-    const overtimeMinutes = getMonthlyClaimedOvertimeMinutes(periods, workMonthKey);
+    const claimedMinutes = getMonthlyClaimedOvertimeMinutes(periods, workMonthKey);
+    const shortage = shortages.get(workMonthKey);
+    const shortageMinutes = shortage?.minutes ?? 0;
+    const overtimeMinutes = Math.max(0, claimedMinutes - shortageMinutes);
     const estimatedPay = calculateEstimatedOvertimePay(
       overtimeMinutes,
       ordinaryHourlyWage,
@@ -146,6 +174,9 @@ export function buildOvertimeAllowanceEstimates(
       payMonth: payMonth.format('YYYY-MM'),
       workMonth: workMonthKey,
       overtimeMinutes,
+      claimedMinutes,
+      shortageMinutes,
+      provisionalShortage: shortage?.provisional ?? false,
       estimatedPay,
       ...afterTaxEstimate,
     };

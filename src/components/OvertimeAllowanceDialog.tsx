@@ -162,7 +162,14 @@ export default function OvertimeAllowanceDialog({
                   세금 반영 후 약 {hasWage ? formatWon(estimate.estimatedAfterTaxPay) : '-'}
                 </p>
                 <p className="mt-1.5 text-xs font-semibold text-slate-500">
-                  {formatMonthLabel(estimate.workMonth)} 근무 {formatMinutesAsClock(estimate.overtimeMinutes)} 기준
+                  {formatMonthLabel(estimate.workMonth)} 야근결재 {formatMinutesAsClock(estimate.claimedMinutes)}
+                  {estimate.shortageMinutes > 0 && (
+                    <>
+                      {' · '}부족분 {formatMinutesAsClock(estimate.shortageMinutes)} 차감
+                      {estimate.provisionalShortage ? ' (잠정)' : ''}
+                    </>
+                  )}
+                  <span className="block">수당 산정 시간 {formatMinutesAsClock(estimate.overtimeMinutes)}</span>
                 </p>
               </div>
             );
@@ -170,7 +177,7 @@ export default function OvertimeAllowanceDialog({
         </div>
 
         <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
-          세전은 실제 야근결재 시간 × 통상시급 × 1.5로 계산합니다. 세금 반영 후 금액은 월 통상임금(통상시급 × 216시간), 본인 1명·자녀 0명·100% 원천징수 기준의 소득세·지방소득세 증가분만 반영하며 4대보험은 제외합니다.
+          세전은 수당 산정 시간 × 통상시급 × 1.5로 계산합니다. 부족분은 2주 구간 종료 월에 반영합니다. 세금 반영 후 금액은 월 통상임금(통상시급 × 216시간), 본인 1명·자녀 0명·100% 원천징수 기준의 소득세·지방소득세 증가분만 반영하며 4대보험은 제외합니다.
         </div>
       </div>
     </div>
