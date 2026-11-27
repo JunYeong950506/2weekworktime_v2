@@ -161,23 +161,13 @@ export default function OvertimeAllowanceDialog({
                 <p className="mt-2 text-sm font-extrabold text-emerald-700">
                   세금 반영 후 약 {hasWage ? formatWon(estimate.estimatedAfterTaxPay) : '-'}
                 </p>
-                <details className="mt-2 text-xs text-slate-600">
-                  <summary className="cursor-pointer rounded py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">
-                    계산 내역 · 반영 시간 {formatMinutesAsClock(estimate.overtimeMinutes)}
-                  </summary>
-                  <dl className="mt-1 space-y-1.5 border-t border-slate-900/10 pt-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt>{formatMonthLabel(estimate.workMonth)} 승인 야근</dt>
-                    <dd className="font-semibold tabular-nums">{formatMinutesAsClock(estimate.claimedMinutes)}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt>부족 근무 차감{estimate.provisionalShortage ? ' (잠정)' : ''}</dt>
-                    <dd className="font-semibold tabular-nums">
-                      {formatMinutesAsClock(-estimate.shortageMinutes)}
-                    </dd>
-                  </div>
-                  </dl>
-                </details>
+                <div className="mt-2 space-y-0.5 text-xs font-semibold text-slate-600">
+                  <p>{formatMonthLabel(estimate.workMonth)} 야근결재 {formatMinutesAsClock(estimate.claimedMinutes)}</p>
+                  <p>
+                    수당 반영 시간 {formatMinutesAsClock(estimate.overtimeMinutes)}
+                    {estimate.provisionalShortage ? ' (잠정)' : ''}
+                  </p>
+                </div>
               </div>
             );
           })}
