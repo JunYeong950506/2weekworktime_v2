@@ -161,23 +161,30 @@ export default function OvertimeAllowanceDialog({
                 <p className="mt-2 text-sm font-extrabold text-emerald-700">
                   세금 반영 후 약 {hasWage ? formatWon(estimate.estimatedAfterTaxPay) : '-'}
                 </p>
-                <p className="mt-1.5 text-xs font-semibold text-slate-500">
-                  {formatMonthLabel(estimate.workMonth)} 야근결재 {formatMinutesAsClock(estimate.claimedMinutes)}
-                  {estimate.shortageMinutes > 0 && (
-                    <>
-                      {' · '}부족분 {formatMinutesAsClock(estimate.shortageMinutes)} 차감
-                      {estimate.provisionalShortage ? ' (잠정)' : ''}
-                    </>
-                  )}
-                  <span className="block">수당 산정 시간 {formatMinutesAsClock(estimate.overtimeMinutes)}</span>
-                </p>
+                <dl className="mt-3 space-y-1.5 text-sm text-slate-700">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt>{formatMonthLabel(estimate.workMonth)} 승인 야근</dt>
+                    <dd className="font-semibold tabular-nums">{formatMinutesAsClock(estimate.claimedMinutes)}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt>부족 근무 차감{estimate.provisionalShortage ? ' (잠정)' : ''}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {formatMinutesAsClock(-estimate.shortageMinutes)}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2 border-t border-slate-900/10 pt-1.5 font-extrabold text-slate-900">
+                    <dt>수당에 반영되는 시간</dt>
+                    <dd className="tabular-nums">{formatMinutesAsClock(estimate.overtimeMinutes)}</dd>
+                  </div>
+                </dl>
               </div>
             );
           })}
         </div>
 
         <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
-          세전은 수당 산정 시간 × 통상시급 × 1.5로 계산합니다. 부족분은 2주 구간 시작 월에 반영합니다. 세금 반영 후 금액은 월 통상임금(통상시급 × 216시간), 본인 1명·자녀 0명·100% 원천징수 기준의 소득세·지방소득세 증가분만 반영하며 4대보험은 제외합니다.
+          <p>세전 수당 = 차감 후 시간 × 통상시급 × 1.5</p>
+          <p>세후 추정액은 소득세·지방소득세를 반영하며, 4대보험은 제외합니다.</p>
         </div>
       </div>
     </div>
