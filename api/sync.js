@@ -8,7 +8,7 @@ import {
 
 const USER_CODE_PATTERN = /^(WT|WORK)-[A-Z0-9]{6,8}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_PATTERN = /^(?:|(?:[01]\d|2[0-3]):[0-5]\d)$/;
+const TIME_PATTERN = /^(?:|(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)$/;
 const WORK_TYPES = new Set(['none', 'quarter', 'half', 'full', 'official']);
 const MAX_PERIODS = 5;
 const MAX_WORK_RECORDS = MAX_PERIODS * 14;
@@ -129,8 +129,8 @@ function normalizeWorkRecordRows(value, userCode, periodIds) {
 
     const id = requireString(row.id, 'work record id', 240);
     const periodId = requireString(row.period_id, 'period id', 200);
-    const clockIn = requireString(row.clock_in, 'clock in', 5);
-    const clockOut = requireString(row.clock_out, 'clock out', 5);
+    const clockIn = requireString(row.clock_in, 'clock in', 8);
+    const clockOut = requireString(row.clock_out, 'clock out', 8);
     const workType = requireString(row.work_type, 'work type', 20);
 
     if (

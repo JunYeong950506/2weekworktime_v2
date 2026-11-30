@@ -42,7 +42,8 @@ export function calculateSpecialWorkSimulation(
 
   const startedAt = dayjs(date)
     .startOf('day')
-    .add(parsedClockIn.totalMinutes, 'minute');
+    .add(parsedClockIn.totalMinutes, 'minute')
+    .add(parsedClockIn.seconds, 'second');
   const targetAt = startedAt.add(safeRequestMinutes + safeNonWorkMinutes, 'minute');
   const elapsedMinutes = Math.max(0, now.diff(startedAt, 'minute'));
   const workedMinutes = Math.min(

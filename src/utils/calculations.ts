@@ -134,8 +134,8 @@ export function recalculateDayRecord(source: DayRecord): {
     const parsedClockIn = hasClockIn ? parseTime24(source.clockIn) : null;
     const parsedClockOut = hasClockOut ? parseTime24(source.clockOut) : null;
 
-    clockInMinutes = parsedClockIn?.totalMinutes ?? null;
-    clockOutMinutes = parsedClockOut?.totalMinutes ?? null;
+    clockInMinutes = parsedClockIn ? parsedClockIn.totalMinutes + parsedClockIn.seconds / 60 : null;
+    clockOutMinutes = parsedClockOut ? parsedClockOut.totalMinutes + parsedClockOut.seconds / 60 : null;
 
     if (hasClockIn && clockInMinutes === null) {
       validationErrors.push('\uCD9C\uADFC\uC2DC\uAC04 \uD615\uC2DD\uC740 HH:mm (24\uC2DC\uAC04) \uC774\uC5B4\uC57C \uD569\uB2C8\uB2E4.');
@@ -193,13 +193,14 @@ export function recalculateDayRecord(source: DayRecord): {
         clockInMinutes,
         clockOutMinutes,
       );
-      const stayedMinutes = Math.max(0, normalizedClockOutMinutes - clockInMinutes);
+      const stayedSeconds = Math.max(0, Math.round(normalizedClockOutMinutes * 60) - Math.round(clockInMinutes * 60));
+      const stayedMinutes = stayedSeconds / 60;
       const breakMinutes = getBreakMinutesFromStayed(stayedMinutes);
       const mealDeductionMinutes = getMealBreakMinutes(source.mealCount);
 
       actualWorkedMinutes = Math.max(
         0,
-        stayedMinutes - breakMinutes - mealDeductionMinutes - nonWorkMinutes,
+        Math.round((stayedSeconds - 60 * (breakMinutes + mealDeductionMinutes + nonWorkMinutes)) / 60),
       );
       workMinutes = actualWorkedMinutes;
     } else if (effectiveAnnualLeaveType === 'official' && !hasClockIn && !hasClockOut) {

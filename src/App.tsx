@@ -35,7 +35,7 @@ import {
   syncRemoteState,
 } from './utils/remoteSync';
 import { isValidUserCode, normalizeUserCode } from './utils/userCode';
-import { formatDateCell, nowToHHmm } from './utils/time';
+import { formatDateCell, nowToHHmmss } from './utils/time';
 import { useTodayRecord } from './hooks/useTodayRecord';
 
 interface InitialState {
@@ -431,7 +431,7 @@ export default function App(): JSX.Element {
 
   function handleSetNow(index: number, field: 'clockIn' | 'clockOut'): void {
     handlePatchRecord(index, {
-      [field]: nowToHHmm(),
+      [field]: nowToHHmmss(),
     });
   }
 

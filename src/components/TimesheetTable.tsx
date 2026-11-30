@@ -104,8 +104,8 @@ function formatClockRange(record: DayRecord, meta?: DayRecordMeta): string {
     return '특근/휴일';
   }
 
-  const inValue = record.clockIn.trim() || '--:--';
-  const outValue = record.clockOut.trim() || '--:--';
+  const inValue = record.clockIn.trim().slice(0, 5) || '--:--';
+  const outValue = record.clockOut.trim().slice(0, 5) || '--:--';
 
   return `${inValue} - ${outValue}`;
 }
@@ -702,7 +702,7 @@ export default function TimesheetTable({
                       max="23:59"
                       inputMode="numeric"
                       pattern="[0-9:]*"
-                      value={disableTimeAndDeduction ? '' : modalRecord.clockIn}
+                      value={disableTimeAndDeduction ? '' : modalRecord.clockIn.slice(0, 5)}
                       disabled={disableTimeAndDeduction}
                       onChange={(event) => patchDraft({ clockIn: event.target.value })}
                       className={`h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border px-4 text-lg font-extrabold text-slate-800 outline-none transition focus:bg-white focus:ring-2 disabled:cursor-not-allowed disabled:text-slate-300 sm:text-xl ${
@@ -738,7 +738,7 @@ export default function TimesheetTable({
                       max="23:59"
                       inputMode="numeric"
                       pattern="[0-9:]*"
-                      value={disableTimeAndDeduction ? '' : modalRecord.clockOut}
+                      value={disableTimeAndDeduction ? '' : modalRecord.clockOut.slice(0, 5)}
                       disabled={disableTimeAndDeduction}
                       onChange={(event) => patchDraft({ clockOut: event.target.value })}
                       className={`h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border px-4 text-lg font-extrabold text-slate-800 outline-none transition focus:bg-white focus:ring-2 disabled:cursor-not-allowed disabled:text-slate-300 sm:text-xl ${

@@ -2,7 +2,7 @@
 
 import { MINUTES_PER_HOUR } from '../constants';
 
-const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 export const CLOCK_IN_MIN_MINUTES = 6 * MINUTES_PER_HOUR;
@@ -11,6 +11,7 @@ export interface ParsedTime24 {
   hours: number;
   minutes: number;
   totalMinutes: number;
+  seconds: number;
 }
 
 export function parseTime24(value: string): ParsedTime24 | null {
@@ -18,13 +19,14 @@ export function parseTime24(value: string): ParsedTime24 | null {
     return null;
   }
 
-  const [hoursRaw, minutesRaw] = value.split(':');
+  const [hoursRaw, minutesRaw, secondsRaw = '0'] = value.split(':');
   const hours = Number(hoursRaw);
   const minutes = Number(minutesRaw);
 
   return {
     hours,
     minutes,
+    seconds: Number(secondsRaw),
     totalMinutes: hours * MINUTES_PER_HOUR + minutes,
   };
 }
@@ -65,8 +67,8 @@ export function formatSignedMinutesAsClock(minutes: number | null): string {
   return `${sign}${hours}:${String(minutePart).padStart(2, '0')}`;
 }
 
-export function nowToHHmm(): string {
-  return dayjs().format('HH:mm');
+export function nowToHHmmss(): string {
+  return dayjs().format('HH:mm:ss');
 }
 
 export function formatDateCell(dateIso: string): string {
