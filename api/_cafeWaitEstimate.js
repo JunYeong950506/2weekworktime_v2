@@ -1,4 +1,5 @@
-export const WAIT_ESTIMATE_SAMPLE_MEASUREMENTS = 10;
+export const WAIT_ESTIMATE_SAMPLE_MEASUREMENTS = 4;
+const WAIT_ESTIMATE_WINDOW_MS = 10 * 60 * 1000;
 
 export function calculateRecentWaitEstimate(detections) {
   const measurements = [];
@@ -38,25 +39,23 @@ export function calculateRecentWaitEstimate(detections) {
     measurements.push({ number, capturedAtMs });
   }
 
-  const recentMeasurements = measurements.slice(-WAIT_ESTIMATE_SAMPLE_MEASUREMENTS);
-  if (recentMeasurements.length < WAIT_ESTIMATE_SAMPLE_MEASUREMENTS) {
+  if (measurements.length < WAIT_ESTIMATE_SAMPLE_MEASUREMENTS) {
     return {
       secondsPerNumber: null,
-      sampleMeasurements: recentMeasurements.length,
+      sampleMeasurements: measurements.length,
     };
   }
 
-  let totalNumberDelta = 0;
-  let totalElapsedSeconds = 0;
-  for (let index = 1; index < recentMeasurements.length; index += 1) {
-    const previous = recentMeasurements[index - 1];
-    const current = recentMeasurements[index];
-    totalNumberDelta += current.number - previous.number;
-    totalElapsedSeconds += (current.capturedAtMs - previous.capturedAtMs) / 1000;
-  }
+  const latest = measurements.at(-1);
+  const cutoff = latest.capturedAtMs - WAIT_ESTIMATE_WINDOW_MS;
+  const windowMeasurements = measurements.filter(({ capturedAtMs }) => capturedAtMs >= cutoff);
+  const recentMeasurements = windowMeasurements.length >= WAIT_ESTIMATE_SAMPLE_MEASUREMENTS
+    ? windowMeasurements
+    : measurements.slice(-WAIT_ESTIMATE_SAMPLE_MEASUREMENTS);
+  const first = recentMeasurements[0];
 
   return {
-    secondsPerNumber: totalNumberDelta > 0 ? totalElapsedSeconds / totalNumberDelta : null,
+    secondsPerNumber: (latest.capturedAtMs - first.capturedAtMs) / 1000 / (latest.number - first.number),
     sampleMeasurements: recentMeasurements.length,
   };
 }

@@ -78,7 +78,7 @@ export default async function handler(request, response) {
         .select('candidate_number,captured_at')
         .eq('accepted', true)
         .order('captured_at', { ascending: false })
-        .limit(30);
+        .limit(60);
 
       if (detectionsError) {
         throw new Error(detectionsError.message);

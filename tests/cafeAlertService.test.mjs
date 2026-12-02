@@ -56,26 +56,26 @@ run('wait estimate targets the configured alert trigger number', () => {
       targetNumber: 110,
       advanceCount: 3,
       secondsPerNumber: 90,
-      sampleMeasurements: 10,
+      sampleMeasurements: 4,
     }),
     11,
   );
 });
 
-run('wait estimate remains unavailable before ten measurement samples', () => {
+run('wait estimate remains unavailable before four measurement samples', () => {
   assert.equal(
     calculateEstimatedWaitMinutes({
       currentNumber: 100,
       targetNumber: 110,
       advanceCount: 3,
       secondsPerNumber: 90,
-      sampleMeasurements: 9,
+      sampleMeasurements: 3,
     }),
     null,
   );
 });
 
-run('wait estimate selects ten recent measurements instead of a number range', () => {
+run('wait estimate includes the ten-minute boundary and excludes older samples', () => {
   const estimate = calculateRecentWaitEstimate([
     { candidate_number: 275, captured_at: '2026-07-14T00:11:00Z' },
     { candidate_number: 274, captured_at: '2026-07-14T00:09:00Z' },
@@ -91,6 +91,18 @@ run('wait estimate selects ten recent measurements instead of a number range', (
   ]);
 
   assert.deepEqual(estimate, { secondsPerNumber: 40, sampleMeasurements: 10 });
+});
+
+run('wait estimate falls back to the latest four samples', () => {
+  const detections = [
+    { candidate_number: 15, captured_at: '2026-07-14T00:20:00Z' },
+    { candidate_number: 14, captured_at: '2026-07-14T00:18:00Z' },
+    { candidate_number: 13, captured_at: '2026-07-14T00:15:00Z' },
+    { candidate_number: 12, captured_at: '2026-07-14T00:08:00Z' },
+    { candidate_number: 10, captured_at: '2026-07-14T00:00:00Z' },
+  ];
+  assert.deepEqual(calculateRecentWaitEstimate(detections), { secondsPerNumber: 240, sampleMeasurements: 4 });
+  assert.deepEqual(calculateRecentWaitEstimate(detections.slice(0, 3)), { secondsPerNumber: null, sampleMeasurements: 3 });
 });
 
 run('wait estimate uses detections recorded before an alert is registered', () => {
