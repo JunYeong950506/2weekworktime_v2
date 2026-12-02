@@ -34,29 +34,40 @@ function Get-NextCaptureStart([DateTime]$Now) {
   return $nextStart
 }
 
-function Clear-DirectoryContents([string]$Path) {
+function Clear-DirectoryContents([string]$Path, [string[]]$Exclude = @()) {
   if (-not (Test-Path -LiteralPath $Path)) {
     return
   }
 
-  Get-ChildItem -LiteralPath $Path -Force | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+  Get-ChildItem -LiteralPath $Path -Force | Where-Object { $_.Name -notin $Exclude } |
+    Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
 }
 
 function Clear-DebugArtifacts {
   Clear-DirectoryContents $RootDebugDir
-  Clear-DirectoryContents $WorkerDebugDir
+  Clear-DirectoryContents $WorkerDebugDir @('worker.log', 'worker.log.1')
 }
 
+$isIdle = $false
 while ($true) {
+  $log = Get-Item -LiteralPath $LogFile -ErrorAction SilentlyContinue
+  if ($log -and $log.Length -ge 10MB) {
+    Move-Item -LiteralPath $LogFile -Destination "$LogFile.1" -Force
+  }
+
   $now = Get-KoreaNow
   if (-not (Test-CaptureWindow $now)) {
-    Clear-DebugArtifacts
+    if (-not $isIdle) {
+      Clear-DebugArtifacts
+      $isIdle = $true
+    }
     $nextStart = Get-NextCaptureStart $now
     $sleepSeconds = [Math]::Max(1, [Math]::Ceiling(($nextStart - $now).TotalSeconds))
-    Start-Sleep -Seconds $sleepSeconds
+    Start-Sleep -Seconds ([Math]::Min(60, $sleepSeconds))
     continue
   }
 
+  $isIdle = $false
   New-Item -ItemType Directory -Path $WorkerDebugDir -Force | Out-Null
   Push-Location $RootDir
   try {
@@ -75,7 +86,6 @@ while ($true) {
   }
 
   if (-not (Test-CaptureWindow (Get-KoreaNow))) {
-    Clear-DebugArtifacts
     continue
   }
 
