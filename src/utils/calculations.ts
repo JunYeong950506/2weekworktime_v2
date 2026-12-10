@@ -221,6 +221,10 @@ export function recalculateDayRecord(source: DayRecord): {
         stayedSeconds - 60 * (breakMinutes + mealDeductionMinutes + nonWorkMinutes),
       );
       actualWorkedMinutes = Math.round(actualWorkedSeconds / 60);
+      // Keep rounded work time below the threshold until the break applies.
+      if (breakMinutes === 0) {
+        actualWorkedMinutes = Math.min(actualWorkedMinutes, SHORT_SHIFT_BREAK_THRESHOLD_MINUTES - 1);
+      }
       workMinutes = actualWorkedMinutes;
     } else if (effectiveAnnualLeaveType === 'official' && !hasClockIn && !hasClockOut) {
       actualWorkedMinutes = 0;
