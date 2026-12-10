@@ -24,6 +24,7 @@ import { getMealBreakMinutes } from './meal';
 const BREAK_THRESHOLD_MINUTES = 8 * 60 + 30;
 const EXTRA_BREAK_THRESHOLD_MINUTES = 13 * 60;
 const SHORT_BREAK_MINUTES = 30;
+const SHORT_SHIFT_BREAK_THRESHOLD_MINUTES = 4 * 60 + SHORT_BREAK_MINUTES;
 const LONG_BREAK_MINUTES = 60;
 const EXTRA_BREAK_MINUTES = 90;
 const MIN_WORK_MINUTES_FOR_PARTIAL_LEAVE = 4 * 60;
@@ -89,7 +90,7 @@ export function usesShortShiftBreakRule(date: string): boolean {
 }
 
 function getBreakMinutesFromStayed(stayedMinutes: number, date: string): number {
-  if (usesShortShiftBreakRule(date) && stayedMinutes < 270) {
+  if (usesShortShiftBreakRule(date) && stayedMinutes < SHORT_SHIFT_BREAK_THRESHOLD_MINUTES) {
     return 0;
   }
   if (stayedMinutes >= EXTRA_BREAK_THRESHOLD_MINUTES) {
