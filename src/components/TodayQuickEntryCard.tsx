@@ -6,7 +6,6 @@ import dayjs from 'dayjs';
 import { DAILY_REGULAR_MINUTES, MINUTES_PER_HOUR } from '../constants';
 import { AnnualLeaveType, DayRecord, TimeField } from '../types';
 import { getMealBreakMinutes } from '../utils/meal';
-import { getExpectedStayMinutes, usesShortShiftBreakRule } from '../utils/calculations';
 import {
   calculateSpecialWorkSimulation,
   clampSpecialWorkRequestMinutes,
@@ -20,7 +19,6 @@ interface TodayQuickEntryCardProps {
   isTodayTarget: boolean;
   earlyLeaveAvailableMinutes: number;
   record: DayRecord | null;
-  leaveWarning: string | null;
   onPatchRecord: (
     patch: Partial<
       Pick<
@@ -40,6 +38,11 @@ interface TodayQuickEntryCardProps {
 }
 
 const LONG_PRESS_DELAY_MS = 650;
+const BREAK_THRESHOLD_MINUTES = 8 * MINUTES_PER_HOUR + 30;
+const EXTRA_BREAK_THRESHOLD_MINUTES = 13 * MINUTES_PER_HOUR;
+const SHORT_BREAK_MINUTES = 30;
+const LONG_BREAK_MINUTES = 60;
+const EXTRA_BREAK_MINUTES = 90;
 function isPartialLeave(type: AnnualLeaveType): boolean {
   return type === 'quarter' || type === 'half';
 }
@@ -145,6 +148,24 @@ function NativeTimePickerOverlay({
       {pickerAnchor ? createPortal(pickerInput, pickerAnchor) : pickerInput}
     </span>
   );
+}
+
+function getExpectedStayMinutes(targetWorkMinutes: number, extraDeductionMinutes: number): number {
+  const safeTargetWorkMinutes = Math.max(0, Math.round(targetWorkMinutes));
+  const shortBreakStayMinutes =
+    safeTargetWorkMinutes + SHORT_BREAK_MINUTES + extraDeductionMinutes;
+
+  if (shortBreakStayMinutes < BREAK_THRESHOLD_MINUTES) {
+    return shortBreakStayMinutes;
+  }
+
+  const longBreakStayMinutes =
+    safeTargetWorkMinutes + LONG_BREAK_MINUTES + extraDeductionMinutes;
+  if (longBreakStayMinutes < EXTRA_BREAK_THRESHOLD_MINUTES) {
+    return longBreakStayMinutes;
+  }
+
+  return safeTargetWorkMinutes + EXTRA_BREAK_MINUTES + extraDeductionMinutes;
 }
 
 function TimePanel({
@@ -296,7 +317,6 @@ export default function TodayQuickEntryCard({
   isTodayTarget,
   earlyLeaveAvailableMinutes,
   record,
-  leaveWarning,
   onPatchRecord,
   onSetNow,
 }: TodayQuickEntryCardProps): JSX.Element {
@@ -343,7 +363,8 @@ export default function TodayQuickEntryCard({
     isPartialLeave(annualLeaveValue) &&
     record.clockIn.trim() !== '' &&
     record.clockOut.trim() !== '' &&
-    Boolean(leaveWarning);
+    record.workMinutes !== null &&
+    record.workMinutes < 4 * 60;
   const useRecommendedOtWarningTone =
     record !== null &&
     record.overtimeMinutes !== null &&
@@ -452,22 +473,17 @@ export default function TodayQuickEntryCard({
       return;
     }
 
-    const targetWorkMinutes = annualLeaveValue === 'half' && usesShortShiftBreakRule(record.date)
-      ? 4 * MINUTES_PER_HOUR
-      : Math.max(0, DAILY_REGULAR_MINUTES - usableEarlyLeaveMinutes);
+    const targetWorkMinutes = Math.max(0, DAILY_REGULAR_MINUTES - usableEarlyLeaveMinutes);
     const extraDeductionMinutes =
       getMealBreakMinutes(record.mealCount) +
       Math.max(0, Math.round(record.nonWorkMinutes));
     const expectedStayMinutes = getExpectedStayMinutes(
       targetWorkMinutes,
       extraDeductionMinutes,
-      record.date,
     );
 
     onPatchRecord({
-      clockOut: formatClockFromTotalMinutes(
-        parsedClockIn.totalMinutes + expectedStayMinutes + Number(parsedClockIn.seconds > 0),
-      ),
+      clockOut: formatClockFromTotalMinutes(parsedClockIn.totalMinutes + expectedStayMinutes),
     });
   }
 

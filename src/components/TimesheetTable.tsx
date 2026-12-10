@@ -110,6 +110,16 @@ function formatClockRange(record: DayRecord, meta?: DayRecordMeta): string {
   return `${inValue} - ${outValue}`;
 }
 
+function hasPartialLeaveWarning(record: DayRecord): boolean {
+  return (
+    (record.annualLeaveType === 'quarter' || record.annualLeaveType === 'half') &&
+    record.clockIn.trim() !== '' &&
+    record.clockOut.trim() !== '' &&
+    record.workMinutes !== null &&
+    record.workMinutes < 4 * 60
+  );
+}
+
 function getRecordTimeLabels(record: DayRecord, isSpecialWork: boolean) {
   const hasWorkRecord = record.workMinutes !== null || Boolean(record.clockIn || record.clockOut);
   const hasRequest = record.specialWorkRequestMinutes > 0;
@@ -256,7 +266,8 @@ export default function TimesheetTable({
     (modalAnnualLeaveValue === 'quarter' || modalAnnualLeaveValue === 'half') &&
     (modalRecord?.clockIn.trim() ?? '') !== '' &&
     (modalRecord?.clockOut.trim() ?? '') !== '' &&
-    Boolean(modalMeta?.leaveWarning)
+    modalRecord?.workMinutes !== null &&
+    (modalRecord?.workMinutes ?? 0) < 4 * 60
       ? '반차/반반차는 실제 근무시간 4시간 이상일 때만 사용할 수 있습니다.'
       : null;
   const modalGuideMessages = modalPartialLeaveWarning
@@ -366,7 +377,7 @@ export default function TimesheetTable({
           {records.map((record, index) => {
             const meta = rowMeta[index];
             const hasError =
-              (meta?.validationErrors.length ?? 0) > 0 || Boolean(meta?.leaveWarning);
+              (meta?.validationErrors.length ?? 0) > 0 || hasPartialLeaveWarning(record);
             const dateToneClass = getDateToneClass(record, meta);
             const workType = getWorkTypeLabel(record, meta);
             const isSpecialWork = Boolean(meta?.isSpecialWorkMode);
@@ -501,7 +512,7 @@ export default function TimesheetTable({
               {records.map((record, index) => {
                 const meta = rowMeta[index];
                 const hasError =
-                  (meta?.validationErrors.length ?? 0) > 0 || Boolean(meta?.leaveWarning);
+                  (meta?.validationErrors.length ?? 0) > 0 || hasPartialLeaveWarning(record);
                 const dateToneClass = getDateToneClass(record, meta);
                 const workType = getWorkTypeLabel(record, meta);
                 const clockRange = formatClockRange(record, meta);

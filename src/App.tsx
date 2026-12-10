@@ -1315,7 +1315,6 @@ export default function App(): JSX.Element {
           isTodayTarget={isTodayTarget}
           earlyLeaveAvailableMinutes={selectedCalc.summary.earlyLeaveAvailableMinutes}
           record={todayRecord}
-          leaveWarning={selectedCalc.rowMeta[todayRecordIndex]?.leaveWarning ?? null}
           onPatchRecord={handlePatchTodayRecord}
           onSetNow={handleSetNowToday}
         />
