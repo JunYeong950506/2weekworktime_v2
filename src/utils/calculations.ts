@@ -25,6 +25,7 @@ const BREAK_THRESHOLD_MINUTES = 8 * 60 + 30;
 const EXTRA_BREAK_THRESHOLD_MINUTES = 13 * 60;
 const SHORT_BREAK_MINUTES = 30;
 const SHORT_SHIFT_BREAK_THRESHOLD_MINUTES = 4 * 60 + SHORT_BREAK_MINUTES;
+const SHORT_SHIFT_RULE_START_DATE = '2026-12-10';
 const LONG_BREAK_MINUTES = 60;
 const EXTRA_BREAK_MINUTES = 90;
 const MIN_WORK_MINUTES_FOR_PARTIAL_LEAVE = 4 * 60;
@@ -86,7 +87,7 @@ function isPartialLeave(type: AnnualLeaveType): boolean {
 }
 
 function getBreakMinutesFromStayed(stayedMinutes: number, date: string): number {
-  if (date >= '2026-12-10' && stayedMinutes < SHORT_SHIFT_BREAK_THRESHOLD_MINUTES) {
+  if (date >= SHORT_SHIFT_RULE_START_DATE && stayedMinutes < SHORT_SHIFT_BREAK_THRESHOLD_MINUTES) {
     return 0;
   }
 
@@ -204,8 +205,11 @@ export function recalculateDayRecord(source: DayRecord): {
       const mealDeductionMinutes = getMealBreakMinutes(source.mealCount);
 
       const netMinutes = (stayedSeconds - 60 * (breakMinutes + mealDeductionMinutes + nonWorkMinutes)) / 60;
-      const truncateShortShift = source.date >= '2026-12-10' && stayedMinutes <= SHORT_SHIFT_BREAK_THRESHOLD_MINUTES;
-      actualWorkedMinutes = Math.max(0, truncateShortShift ? Math.floor(netMinutes) : Math.round(netMinutes));
+      const roundingCrossesBreakThreshold =
+        getBreakMinutesFromStayed(Math.round(stayedMinutes), source.date) > breakMinutes;
+      const truncateMinutes = source.date >= SHORT_SHIFT_RULE_START_DATE &&
+        (stayedMinutes <= SHORT_SHIFT_BREAK_THRESHOLD_MINUTES || roundingCrossesBreakThreshold);
+      actualWorkedMinutes = Math.max(0, truncateMinutes ? Math.floor(netMinutes) : Math.round(netMinutes));
       workMinutes = actualWorkedMinutes;
     } else if (effectiveAnnualLeaveType === 'official' && !hasClockIn && !hasClockOut) {
       actualWorkedMinutes = 0;
